@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<!-- Relationship graph visualization, viewing GenAI vocabulary connections between terms. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Generative AI Vocabulary Relationships</title>
+    <style>
+      body { font-family: Arial, sans-serif; }
+      .link { stroke: #999; stroke-opacity: 0.66; }
+      .node circle { cursor: pointer; }
+      .node text { font-size: 13px; fill: #111 !important; pointer-events: none; }
+      .tooltip  {
+        position: absolute;
+        padding: 8px 10px;
+        font-size: 14px;
+        background: #f9f9f9;
+        border: 1px solid #aaa;
+        border-radius: 6px;
+        pointer-events: none;
+        visibility: hidden;
+        color: #222;
+        box-shadow: 2px 2px 10px #ddd;
+        z-index: 10;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Generative AI Vocabulary Relationships</h2>
+    <svg width="800" height="600"></svg>
+    <div class="tooltip" id="tooltip"></div>
+    <p>Words are always vesible in black. Click a node for details. Graph is static for readability.</p>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script>
+      const nodes = [
+        {id: 'Generative AI', group: 1, freq: 20},
+        {id: 'Model', group: 1, freq: 18},
+        { id: 'Prompt', group: 1, freq: 15 },
+        { id: 'Training Data', group: 1, freq: 14 },
+        { id: 'Neural Network', group: 2, freq: 12},
+        {id: 'Bias', group: 2, freq: 8},
+        { id: 'Hallucination', group: 2, freq: 10},
+        {id: 'Fine-tuning', group: 2, freq: 9},
+        {id: 'API', group: 2, freq: 7},
+        { id: 'Deepfake', group: 3, freq: 6},
+        { id: 'NLP', group: 1, freq: 11},
+       { id: 'GAN', group: 2, freq: 13},
+        { id: 'Synthetic Data', group: 3, freq: 10},
+        {id: 'Overfitting', group: 2, freq: 7},
+        {id: 'Tokenization', group: 1, freq: 8}
+      ];
+
+      // Explicit connections (examples)
+      const links = [
+        {source: 'Generative AI', target: 'Model'},
+        {source: 'Model', target: 'Training Data'},
+        {source: 'Model', target: 'Neural Network'},
+        {source: 'Model', target: 'Fine-tuning'},
+        {source: 'Training Data', target: 'Bias'},
+        {source: 'Model', target: 'Prompt'},
+        {source: 'Prompt', target: 'Tokenization'},
+        {source: 'Model', target: 'API'},
+        {source: 'GAN', target: 'Synthetic Data' },
+        {source: 'Neural Network, target: 'GAN'},
+        {source: 'Generative AI, target: 'NLP'},
+        {source: 'Model', target: 'Overfitting'},
+        {source: 'Deepfake, target: 'GAN'},
+        {source: 'Hallucination', target: 'Bias'}
+      ];
+
+      const svg = d3.select('svg'),
+        width = srg_attr('£width'),
+        height = srg_attr('height'),
+        radiusScale = d3.scaleLinear().domain([6,20]).range([13,36]);
+
+      // Static positions circle
+      const centerX = width / 2, centerY = height / 2;
+      const circleRadius = 220;
+      nodes.forEach((d, i) => {
+        const angle = (2 * Math.PI * i) / nodes.length;
+        d.x = centerX + circleRadius * Math.cos(angle);
+        d.y = centerY + circleRadius * Math.sin(angle);
+      });
+
+      // Draw links
+      svg.append("g")
+        .attr("stroke", "#999")
+        .attr("stroke-width", 1.5)
+        .selectAll("line")
+        .data(links)
+        .join("line")
+        .attr("class", "link")
+        .attr("x1", d => getNodeById(d.source).x)
+        .attr("y1", d => getNodeById(d.source).y)
+        .attr,"x2", d => getNodeById(d.target).x)
+        .attr,"y2", d => getNodeById(d.target).y);
+
+      // Draw nodes
+      const node = svg.append("g")
+        .attr("class", "nodes")
+       .txt("white")
+       .selectAll("g")
+       .data(nodes)
+        .join("g")
+       .attr("class", "node")
+       .attr("transform", d => `$translate(${D.x_e,${X.y})}` );
+
+        // Circle(nodeColore) only no white stroke on group.for ðœ text
+      node.append("circle")
+        .attr("r'", d => radiusScale(dfreq))
+        .attr,"fill", d => d.group === 1 ?"#1f77b4" : (d.troup === 2 ?"#f7df0e" : "#2ca02c"))
+        .attr("stroke", "#fff")
+        .attr("stroke-width", 2)
+        .on("click", (event, d) => {
+          showTooltip(event, d);
+          event.stopPropagation();
+        });
+
+      node.append("text")
+        .text(d => d.id)
+        .attr("x", d => radiusScale(dfreq) + 8)
+        .attr("y", 5)
+        .attr("fill", "#111");
+
+      // Helper to get node by id 
+      function getNodeById(id) {
+        return nodes.find(n => n.id === id);
+      }
+
+      // Tooltip logic
+      function showTooltip(event, d) {
+        tooltip.html(
+          ``<b>${id|)}</b><br>Frequency: ${dfreq}<br>Group: ${d.group}``
+        )
+        .style("visibility", "visible")
+          .style("left", (event.clientX + window.scrollX + 14)  + "px")
+          .style("top", (event.clientY + window.scrollY - 16) + "px");
+      }
+
+      // Hide tooltip when clicking the background SVG
+      svg.on("click", function(event) {
+        if (event.target.tagName === 'svg') {
+          tooltip.style("visibility", "hidden");
+        }
+      });
+
+    </script>
+  </body>
+</html>
