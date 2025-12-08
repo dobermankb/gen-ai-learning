@@ -1,0 +1,52 @@
+<!-- src/app/components/rag-chat/rag-chat.component.html -->
+<div class="rag-container">
+  <h1>Frontend Interview Coach (RAG)</h1>
+  <p class="subtitle">
+    Ask anything about frontend interviews (JS, React, CSS, TS) and get an answer
+    grounded in your dataset.
+  </p>
+
+  <div class="card">
+    <label for="question">Your question</label>
+    <textarea
+      id="question"
+      [(ngModel)]="question"
+      rows="4"
+      placeholder="Explain the JavaScript event loop in simple terms"
+    ></textarea>
+
+    <div class="controls">
+      <label>
+        Top K:
+        <input type="number" [(ngModel)]="topK" min="1" max="10" />
+      </label>
+
+      <button (click)="ask()" [disabled]="loading()">
+        {{ loading() ? 'Thinking…' : 'Ask' }}
+      </button>
+    </div>
+
+    <p *ngIf="error()" class="error">{{ error() }}</p>
+  </div>
+
+  <div *ngIf="answer()" class="card answer-card">
+    <h2>Answer</h2>
+    <p>{{ answer() }}</p>
+  </div>
+
+  <div *ngIf="documents().length" class="card context-card">
+    <h2>Retrieved context</h2>
+    <div *ngFor="let doc of documents()" class="doc">
+      <h3>{{ doc.title }}</h3>
+      <p class="meta">
+        Type: {{ doc.type }} • Level: {{ doc.level }} • Score:
+        {{ doc.score | number : '1.3-3' }}
+      </p>
+      <p class="tags">
+        Tags:
+        <span *ngFor="let tag of doc.tags" class="tag">{{ tag }}</span>
+      </p>
+      <p class="text">{{ doc.text }}</p>
+    </div>
+  </div>
+</div>
