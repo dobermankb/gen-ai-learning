@@ -11,7 +11,7 @@ from embeddings_client import get_embedding
 
 COLLECTION_NAME = "frontend_interview_docs"
 QDRANT_URL = "http://localhost:6333"
-TOP_K = 3
+TOP_K = 2
 
 
 def load_questions(path: Path) -> List[Dict]:
