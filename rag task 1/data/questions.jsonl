@@ -1,0 +1,10 @@
+{"question": "In interviews, how would you briefly describe the JavaScript event loop to a junior developer?", "relevant_ids": ["js-event-loop-001"]}
+{"question": "Give an example of using closures in JavaScript to implement private state.", "relevant_ids": ["js-closures-001", "js-closures-qa-001"]}
+{"question": "When answering about var, let and const in JavaScript, what key differences should you mention?", "relevant_ids": ["js-var-let-const-qa-001"]}
+{"question": "How can you explain React's reconciliation process and why keys in lists matter?", "relevant_ids": ["react-rendering-001"]}
+{"question": "If two React child components need the same state, what pattern should you use and why?", "relevant_ids": ["react-state-lifting-qa-001"]}
+{"question": "How would you explain when to choose flexbox in CSS and which properties control alignment?", "relevant_ids": ["css-flexbox-001"]}
+{"question": "How can you clearly explain the difference between any, unknown and never types in TypeScript during an interview?", "relevant_ids": ["ts-any-unknown-never-001"]}
+{"question": "If you do not know the answer to a technical question in an interview, how should you respond?", "relevant_ids": ["soft-skills-dont-know-qa-001", "soft-skills-answer-structure-001"]}
+{"question": "What steps from the STAR method would you use to structure a story about solving a frontend problem?", "relevant_ids": ["soft-skills-answer-structure-001"]}
+{"question": "What basic HTML semantics should you mention when explaining why semantic tags are important for accessibility?", "relevant_ids": ["html-semantics-001"]}

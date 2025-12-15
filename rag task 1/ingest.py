@@ -35,11 +35,11 @@ def main():
                 continue
 
             doc = json.loads(line)
-            embedding = get_embedding(doc["text"])
+            embedding = get_embedding(doc.get("text", ""))
 
             points.append(
                 qmodels.PointStruct(
-                    id=idx,  # внутренний id в коллекции
+                    id=idx,
                     vector=embedding,
                     payload={
                         "id": doc["id"],
