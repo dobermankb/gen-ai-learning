@@ -38,3 +38,4 @@ Interpretation:
 
 - For this evaluation set, **every query** returns a relevant document as the top-1 result (HitRate@1 = 1.0), and therefore within the top-3 (HitRate@3 = 1.0).
 - On this dataset, retrieval accuracy is already at its maximum, so further improvements are more meaningful in terms of **performance** (reducing latency, increasing QPS) or by making the evaluation set more challenging.
+- I created frontend_docs file and changed structure of my dataset a little bit. To make system really useful I'll need to collect a lot of data and work on it for further improvement.
