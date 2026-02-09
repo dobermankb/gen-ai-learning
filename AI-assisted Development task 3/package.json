@@ -1,0 +1,28 @@
+{
+  "name": "orders-api",
+  "version": "1.0.0",
+  "description": "Orders Management API with pagination and filtering",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node src/server.js",
+    "test": "jest --runInBand --coverage",
+    "db:push": "prisma db push",
+    "db:seed": "node prisma/seed.js",
+    "prisma:generate": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.19.1",
+    "cors": "^2.8.5",
+    "dayjs": "^1.11.13",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "helmet": "^7.1.0",
+    "morgan": "^1.10.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "prisma": "^5.19.1",
+    "supertest": "^6.3.4"
+  }
+}
