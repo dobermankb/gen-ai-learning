@@ -81,16 +81,19 @@ describe('POST /orders', () => {
   });
 });
 
-describe('GET /orders pagination', () => {
-  test('default returns page=1 limit=10', async () => {
+describe('GET /orders pagination + filtering', () => {
+  // --- Defaults ---
+  test('1. defaults: page=1, limit=10 when no params provided', async () => {
     const res = await request(app).get('/orders');
     expect(res.status).toBe(200);
     expect(res.body.meta.page).toBe(1);
     expect(res.body.meta.limit).toBe(10);
     expect(res.body.items.length).toBeLessThanOrEqual(10);
+    expect(res.body.meta).toMatchObject({ total: expect.any(Number), totalPages: expect.any(Number) });
   });
 
-  test('returns requested page/limit', async () => {
+  // --- Custom page/limit ---
+  test('2. custom page and limit', async () => {
     const res = await request(app).get('/orders?page=2&limit=5');
     expect(res.status).toBe(200);
     expect(res.body.meta.page).toBe(2);
@@ -98,53 +101,140 @@ describe('GET /orders pagination', () => {
     expect(res.body.items.length).toBe(5);
   });
 
-  test('rejects invalid page=0', async () => {
+  // --- Limit capped at 100 ---
+  test('3. limit=100 is accepted (max boundary)', async () => {
+    const res = await request(app).get('/orders?limit=100');
+    expect(res.status).toBe(200);
+    expect(res.body.meta.limit).toBe(100);
+    expect(res.body.items.length).toBeLessThanOrEqual(100);
+  });
+
+  test('4. limit > 100 is rejected', async () => {
+    const res = await request(app).get('/orders?limit=101');
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+  });
+
+  // --- Filter by status ---
+  test('5. filter by single status', async () => {
+    const res = await request(app).get('/orders?status=SHIPPED&limit=50');
+    expect(res.status).toBe(200);
+    expect(res.body.items.every((o) => o.status === 'SHIPPED')).toBe(true);
+  });
+
+  test('6. filter by comma-separated status list', async () => {
+    const res = await request(app).get('/orders?status=PAID,SHIPPED&limit=50');
+    expect(res.status).toBe(200);
+    expect(res.body.items.every((o) => ['PAID', 'SHIPPED'].includes(o.status))).toBe(true);
+  });
+
+  // --- Filter by amount range ---
+  test('7. filter by amount range (minAmount and maxAmount)', async () => {
+    const res = await request(app).get('/orders?minAmount=40&maxAmount=60&limit=50');
+    expect(res.status).toBe(200);
+    expect(res.body.items.every((o) => o.amount >= 40 && o.amount <= 60)).toBe(true);
+  });
+
+  // --- Filter by date range ---
+  test('8. filter by date range', async () => {
+    const start = dayjs().subtract(2, 'day').toDate().toISOString();
+    const end = dayjs().add(1, 'day').toDate().toISOString();
+    const res = await request(app).get(
+      `/orders?startDate=${encodeURIComponent(start)}&endDate=${encodeURIComponent(end)}&limit=50`
+    );
+    expect(res.status).toBe(200);
+    expect(
+      res.body.items.every(
+        (o) => new Date(o.createdAt) >= new Date(start) && new Date(o.createdAt) <= new Date(end)
+      )
+    ).toBe(true);
+  });
+
+  // --- Combined filters + pagination ---
+  test('9. combined filters with pagination', async () => {
+    const res = await request(app).get('/orders?status=PAID&minAmount=30&page=1&limit=5');
+    expect(res.status).toBe(200);
+    expect(res.body.meta.page).toBe(1);
+    expect(res.body.meta.limit).toBe(5);
+    expect(res.body.items.every((o) => o.status === 'PAID' && o.amount >= 30)).toBe(true);
+    expect(res.body.items.length).toBeLessThanOrEqual(5);
+  });
+
+  // --- Invalid inputs ---
+  test('10. invalid status returns 400 VALIDATION_FAILED', async () => {
+    const res = await request(app).get('/orders?status=UNKNOWN');
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+    expect(res.body.details.some((d) => d.message.toLowerCase().includes('status'))).toBe(true);
+  });
+
+  test('11. invalid amount (reversed min/max) returns 400 VALIDATION_FAILED', async () => {
+    const res = await request(app).get('/orders?minAmount=100&maxAmount=10');
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+    expect(res.body.details.some((d) => d.message.includes('minAmount'))).toBe(true);
+  });
+
+  test('11b. invalid amount (non-numeric) returns 400 VALIDATION_FAILED', async () => {
+    const res = await request(app).get('/orders?minAmount=abc');
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+  });
+
+  test('12. invalid date (reversed start/end) returns 400 VALIDATION_FAILED', async () => {
+    const start = dayjs().add(2, 'day').toDate().toISOString();
+    const end = dayjs().subtract(2, 'day').toDate().toISOString();
+    const res = await request(app).get(
+      `/orders?startDate=${encodeURIComponent(start)}&endDate=${encodeURIComponent(end)}`
+    );
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+    expect(res.body.details.some((d) => /startDate|start.*end/i.test(d.message))).toBe(true);
+  });
+
+  test('13. invalid page=0 returns 400', async () => {
     const res = await request(app).get('/orders?page=0&limit=10');
     expect(res.status).toBe(400);
   });
 
-  test('limit max 100 enforced', async () => {
-    const res = await request(app).get('/orders?limit=1000');
+  test('14. page offset exceeding max returns 400 PAGE_OUT_OF_RANGE', async () => {
+    const res = await request(app).get('/orders?page=1001&limit=10');
     expect(res.status).toBe(400);
+    expect(res.body.code).toBe('PAGE_OUT_OF_RANGE');
   });
-});
 
-describe('GET /orders filtering', () => {
-  test('filters by status', async () => {
-    const res = await request(app).get('/orders?status=SHIPPED&limit=50');
+  test('15. page out of bounds returns 200 with empty items and correct metadata', async () => {
+    const res = await request(app).get('/orders?page=100&limit=10');
     expect(res.status).toBe(200);
-    expect(res.body.items.every(o => o.status === 'SHIPPED')).toBe(true);
+    expect(res.body.items).toEqual([]);
+    expect(res.body.meta).toMatchObject({
+      page: 100,
+      limit: 10,
+      total: expect.any(Number),
+      totalPages: expect.any(Number),
+      hasNext: false,
+      hasPrev: true
+    });
   });
 
-  test('filters by amount range', async () => {
-    const res = await request(app).get('/orders?minAmount=40&maxAmount=60&limit=50');
-    expect(res.status).toBe(200);
-    expect(res.body.items.every(o => o.amount >= 40 && o.amount <= 60)).toBe(true);
-  });
-
-  test('rejects minAmount > maxAmount (edge case)', async () => {
-    const res = await request(app).get('/orders?minAmount=100&maxAmount=10');
+  test('16. invalid query type: status as number returns 400 VALIDATION_FAILED', async () => {
+    const res = await request(app).get('/orders?status=123');
     expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+    expect(res.body.details).toBeDefined();
   });
 
-  test('filters by date range', async () => {
-    const start = dayjs().subtract(2, 'day').toDate().toISOString();
-    const end = dayjs().add(1, 'day').toDate().toISOString();
-    const res = await request(app).get(`/orders?startDate=${encodeURIComponent(start)}&endDate=${encodeURIComponent(end)}&limit=50`);
+  test('17. filters matching no results return 200 with empty items and metadata', async () => {
+    const res = await request(app).get('/orders?status=SHIPPED&minAmount=500&limit=10');
     expect(res.status).toBe(200);
-    expect(res.body.items.every(o => new Date(o.createdAt) >= new Date(start) && new Date(o.createdAt) <= new Date(end))).toBe(true);
-  });
-
-  test('rejects startDate > endDate', async () => {
-    const start = dayjs().add(2, 'day').toDate().toISOString();
-    const end = dayjs().subtract(2, 'day').toDate().toISOString();
-    const res = await request(app).get(`/orders?startDate=${encodeURIComponent(start)}&endDate=${encodeURIComponent(end)}`);
-    expect(res.status).toBe(400);
-  });
-
-  test('combined filters: status + minAmount', async () => {
-    const res = await request(app).get('/orders?status=PAID&minAmount=30&limit=50');
-    expect(res.status).toBe(200);
-    expect(res.body.items.every(o => o.status === 'PAID' && o.amount >= 30)).toBe(true);
+    expect(res.body.items).toEqual([]);
+    expect(res.body.meta).toMatchObject({
+      page: 1,
+      limit: 10,
+      total: 0,
+      totalPages: 0,
+      hasNext: false,
+      hasPrev: false
+    });
   });
 });

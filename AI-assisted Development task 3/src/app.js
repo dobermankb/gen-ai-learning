@@ -20,9 +20,10 @@ app.use('/orders', ordersRouter);
 // Centralized error handler
 app.use((err, req, res, next) => {
   const status = err.statusCode || 500;
-  const message = err.message || 'Internal Server Error';
+  const body = { error: err.message || 'Internal Server Error' };
+  if (err.code) body.code = err.code;
   if (process.env.NODE_ENV !== 'test') console.error(err);
-  res.status(status).json({ error: message });
+  res.status(status).json(body);
 });
 
 module.exports = app;

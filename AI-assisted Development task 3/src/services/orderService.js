@@ -1,9 +1,14 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
+/** Max offset to prevent expensive OFFSET queries on large datasets */
+const MAX_SKIP = 10000;
+
 function buildWhere(filters) {
   const where = {};
-  if (filters.status) where.status = filters.status;
+  if (filters.status?.length) {
+    where.status = { in: filters.status };
+  }
 
   if (filters.minAmount != null || filters.maxAmount != null) {
     where.amount = {};
@@ -29,6 +34,13 @@ async function listOrders(query) {
   const limit = query.limit;
   const skip = (page - 1) * limit;
 
+  if (skip > MAX_SKIP) {
+    const err = new Error('Page offset exceeds maximum allowed (10000). Use filters to narrow results.');
+    err.code = 'PAGE_OUT_OF_RANGE';
+    err.statusCode = 400;
+    throw err;
+  }
+
   const where = buildWhere(query);
 
   const [items, total] = await Promise.all([
@@ -41,7 +53,7 @@ async function listOrders(query) {
     prisma.order.count({ where })
   ]);
 
-  const totalPages = Math.ceil(total / limit);
+  const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
 
   return {
     items,

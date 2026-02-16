@@ -62,12 +62,40 @@ Body:
 Response: `201 Created` with created order.
 
 ### List Orders
-GET `/orders?page=1&limit=10&status=PAID&minAmount=10&maxAmount=200&startDate=2026-01-01T00:00:00.000Z&endDate=2026-02-01T00:00:00.000Z`
+GET `/orders`
 
-Response:
+**Query parameters**
+
+| Param      | Type   | Default | Description                                      |
+|------------|--------|---------|--------------------------------------------------|
+| `page`     | number | 1       | Page number (min 1, max offset 10000)           |
+| `limit`    | number | 10      | Items per page (1–100)                           |
+| `status`   | string | —       | Filter by status: `PENDING`, `PAID`, `SHIPPED`, `CANCELLED`. Comma-separated for multiple |
+| `minAmount`| number | —       | Minimum order amount (inclusive)                |
+| `maxAmount`| number | —       | Maximum order amount (inclusive); must be ≥ minAmount |
+| `startDate`| string | —       | ISO 8601 date; filter orders created on or after |
+| `endDate`  | string | —       | ISO 8601 date; filter orders created on or before; must be ≥ startDate |
+
+**Request examples**
+```http
+GET /orders
+GET /orders?page=2&limit=20
+GET /orders?status=PAID,SHIPPED
+GET /orders?minAmount=50&maxAmount=200&startDate=2026-01-01T00:00:00.000Z&endDate=2026-02-01T00:00:00.000Z
+```
+
+**Response 200 OK**
 ```json
 {
-  "items": [ ... ],
+  "items": [
+    {
+      "id": "clx123abc",
+      "customer": "John Doe",
+      "status": "PAID",
+      "amount": 99.50,
+      "createdAt": "2026-02-15T10:30:00.000Z"
+    }
+  ],
   "meta": {
     "page": 1,
     "limit": 10,
@@ -76,6 +104,25 @@ Response:
     "hasNext": true,
     "hasPrev": false
   }
+}
+```
+
+**Response 400 Bad Request** (validation failed)
+```json
+{
+  "code": "VALIDATION_FAILED",
+  "details": [
+    { "path": "limit", "message": "Number must be less than or equal to 100" },
+    { "path": "_root", "message": "minAmount must be <= maxAmount" }
+  ]
+}
+```
+
+**Response 400 Bad Request** (page offset exceeded)
+```json
+{
+  "code": "PAGE_OUT_OF_RANGE",
+  "error": "Page offset exceeds maximum allowed (10000). Use filters to narrow results."
 }
 ```
 
